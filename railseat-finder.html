@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RailSeat Finder — Indian Railways Coach &amp; Berth Locator</title>
+<meta name="description" content="Find your Indian Railways seat: enter your coach code (S3, B2, A1, H1, C1...) and berth number to instantly see your berth type, bay, cabin and a live coach map.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%86%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#04091c;
+    --card:rgba(15,28,64,.58);
+    --card-2:rgba(18,33,74,.5);
+    --line:rgba(146,168,255,.16);
+    --line-2:rgba(146,168,255,.3);
+    --ink:#edf1ff;
+    --muted:#9fb0d8;
+    --saffron:#ff9933;
+    --orange:#ff6b2c;
+    --green:#34d97b;
+    --sky:#4cc3ff;
+    --violet:#a78bfa;
+    --amber:#fbbf24;
+    --pink:#f472b6;
+    --rose:#fb7185;
+    --danger:#ff6470;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    overflow-x:hidden;
+    line-height:1.55;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;z-index:-2;
+    background:
+      radial-gradient(1100px 560px at 82% -8%, rgba(255,153,51,.13), transparent 62%),
+      radial-gradient(900px 520px at -8% 24%, rgba(56,120,255,.15), transparent 60%),
+      radial-gradient(820px 620px at 52% 112%, rgba(20,180,120,.09), transparent 60%),
+      linear-gradient(180deg,#050b22 0%,#04091c 40%,#050d26 100%);
+  }
+  body::after{
+    content:"";
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:radial-gradient(rgba(160,180,255,.05) 1px, transparent 1.6px);
+    background-size:34px 34px;
+  }
+  ::selection{background:rgba(255,153,51,.35)}
+  h1,h2,h3,.font-display{font-family:'Poppins','Inter',system-ui,sans-serif}
+  a{color:var(--saffron)}
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+
+  /* ---------- header ---------- */
+  header{padding:clamp(1.6rem,4vw,3.2rem) 1rem 0;text-align:center;position:relative}
+  .logo-row{display:flex;flex-direction:column;align-items:center;gap:.5rem}
+  .logo-badge{
+    width:clamp(64px,10vw,84px);height:clamp(64px,10vw,84px);
+    display:grid;place-items:center;border-radius:26px;
+    background:linear-gradient(145deg,rgba(255,153,51,.2),rgba(255,107,44,.08));
+    border:1px solid rgba(255,170,80,.35);
+    box-shadow:0 0 34px rgba(255,140,50,.22), inset 0 1px 0 rgba(255,255,255,.14);
+    margin-bottom:.4rem;
+  }
+  .logo-badge svg{width:62%;height:62%;stroke:url(#lg);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  h1{
+    font-size:clamp(2rem,6.5vw,3.4rem);
+    font-weight:800;letter-spacing:.5px;line-height:1.12;
+    background:linear-gradient(92deg,#ffffff 12%,#ffd9a8 48%,#ff9933 78%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .tagline{color:var(--muted);font-size:clamp(.95rem,2.4vw,1.12rem);margin-top:.25rem}
+  .tagline b{color:#ffc98a;font-weight:600}
+
+  /* ---------- animated track + train ---------- */
+  .track{
+    position:relative;height:64px;max-width:1080px;margin:1.6rem auto 0;overflow:hidden;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
+  }
+  .track::before{
+    content:"";position:absolute;left:0;right:0;top:34px;height:16px;
+    background:repeating-linear-gradient(90deg,rgba(150,170,255,.22) 0 12px,transparent 12px 34px);
+    border-top:2px solid rgba(160,180,255,.28);border-bottom:2px solid rgba(160,180,255,.28);
+  }
+  .train{position:absolute;top:-6px;left:-260px;width:240px;animation:run 15s linear infinite}
+  .train svg{width:100%;display:block}
+  @keyframes run{to{transform:translateX(calc(100vw + 560px))}}
+
+  /* ---------- layout ---------- */
+  main{max-width:1060px;margin:0 auto;padding:clamp(1rem,3vw,2rem) clamp(.9rem,3vw,1.4rem) 2rem;display:flex;flex-direction:column;gap:1.4rem}
+  .glass{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:22px;
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    box-shadow:0 22px 50px -22px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+
+  /* ---------- search card ---------- */
+  .search-card{padding:clamp(1.1rem,3.4vw,2rem)}
+  .search-title{display:flex;align-items:center;gap:.6rem;font-size:1.06rem;font-weight:700;margin-bottom:1.05rem}
+  .search-title .dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);animation:blink 2.4s ease infinite}
+  @keyframes blink{50%{opacity:.35}}
+  .search-grid{display:grid;grid-template-columns:1.15fr 1fr auto;gap:.9rem;align-items:end}
+  .field{display:flex;flex-direction:column;gap:.4rem}
+  .field label{font-size:.8rem;font-weight:600;color:var(--muted);letter-spacing:.4px;text-transform:uppercase}
+  .field input{
+    width:100%;padding:.85rem 1rem;border-radius:14px;font-size:1.05rem;font-weight:600;
+    color:var(--ink);background:rgba(6,12,34,.75);
+    border:1.5px solid var(--line-2);outline:none;transition:border-color .2s, box-shadow .2s;
+  }
+  .field input::placeholder{color:rgba(159,176,216,.55);font-weight:400}
+  .field input:focus{border-color:var(--saffron);box-shadow:0 0 0 4px rgba(255,153,51,.16)}
+  #coachIn{text-transform:uppercase}
+  .field .hint{font-size:.72rem;color:var(--muted);line-height:1.4}
+  .find-btn{
+    padding:.9rem 1.5rem;border-radius:14px;font-weight:700;font-size:1rem;letter-spacing:.3px;white-space:nowrap;
+    background:linear-gradient(135deg,var(--saffron),var(--orange) 70%);
+    color:#241000;box-shadow:0 10px 26px -8px rgba(255,120,40,.55);
+    transition:transform .15s ease, box-shadow .15s ease, filter .15s;
+    display:inline-flex;align-items:center;gap:.55rem;
+  }
+  .find-btn:hover{transform:translateY(-2px);box-shadow:0 16px 30px -10px rgba(255,120,40,.65)}
+  .find-btn:active{transform:translateY(0) scale(.98)}
+  .find-btn svg{width:19px;height:19px;fill:#241000}
+
+  .quick-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:1rem}
+  .quick-label{font-size:.76rem;color:var(--muted);font-weight:600;margin-right:.15rem}
+  .chip{
+    padding:.32rem .72rem;border-radius:999px;font-size:.8rem;font-weight:600;color:#cfd9ff;
+    background:rgba(90,120,255,.1);border:1px solid rgba(120,150,255,.22);transition:all .18s;
+  }
+  .chip:hover{border-color:var(--saffron);color:#ffd9a8;transform:translateY(-1px)}
+
+  .variant-row{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-top:1rem;padding-top:.95rem;border-top:1px dashed var(--line)}
+  .variant-label{font-size:.78rem;color:var(--muted);font-weight:600;margin-right:.35rem}
+  .seg{padding:.3rem .8rem;border-radius:999px;font-size:.78rem;font-weight:600;color:#cfd9ff;background:rgba(90,120,255,.08);border:1px solid rgba(120,150,255,.2)}
+  .seg.active{background:linear-gradient(135deg,rgba(255,153,51,.25),rgba(255,107,44,.18));border-color:var(--saffron);color:#ffd9a8}
+  .seg small{display:block;font-size:.62rem;font-weight:500;color:var(--muted)}
+
+  .error-box{
+    display:none;margin-top:1rem;padding:.85rem 1rem;border-radius:14px;font-size:.92rem;
+    background:rgba(255,90,100,.1);border:1px solid rgba(255,100,112,.4);color:#ffc4ca;
+    animation:shake .4s ease;
+  }
+  .error-box.show{display:flex;gap:.6rem;align-items:flex-start}
+  .error-box svg{width:19px;height:19px;flex:none;margin-top:.1rem;fill:#ff6470}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+  /* ---------- result ---------- */
+  #result{display:none;flex-direction:column;gap:1.4rem}
+  #result.show{display:flex}
+  .ticket{overflow:hidden;border-radius:22px}
+  .ticket-head{
+    display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;
+    padding:.95rem clamp(1rem,3vw,1.7rem);
+    background:linear-gradient(93deg,#101f4e 8%,#1c3a8f 55%,#4a35b5 92%);
+    border-bottom:1px solid rgba(255,170,90,.35);
+  }
+  .ir-mark{
+    width:44px;height:44px;border-radius:12px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(140deg,var(--saffron),var(--orange));color:#241000;
+    font-family:'Poppins',sans-serif;font-weight:800;font-size:1.05rem;letter-spacing:.5px;
+    box-shadow:0 6px 18px -4px rgba(255,140,50,.6);
+  }
+  .ticket-head .th-text{line-height:1.25}
+  .ticket-head .th-text b{letter-spacing:1.5px;font-size:.92rem}
+  .ticket-head .th-text span{display:block;font-size:.72rem;color:#b9c6f2;letter-spacing:2.2px;text-transform:uppercase}
+  .ticket-head .stamp{
+    margin-left:auto;padding:.42rem .85rem;border-radius:10px;flex:none;
+    border:1.5px dashed rgba(255,200,130,.55);color:#ffd9a8;font-weight:700;font-size:.86rem;
+    letter-spacing:1px;background:rgba(255,153,51,.08);
+  }
+  .ticket-body{display:grid;grid-template-columns:1.06fr .94fr;gap:clamp(1rem,3vw,1.8rem);padding:clamp(1.1rem,3.4vw,1.8rem)}
+  .tb-left{display:flex;flex-direction:column;gap:.95rem;min-width:0}
+  .class-line{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+  .class-code{
+    padding:.2rem .62rem;border-radius:8px;font-size:.78rem;font-weight:800;letter-spacing:1px;
+    background:rgba(76,195,255,.14);border:1px solid rgba(76,195,255,.4);color:#9fdcff;
+  }
+  .class-name{font-weight:600;color:#dbe4ff;font-size:1.02rem}
+  .berth-big{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+  .berth-icon{
+    width:clamp(58px,9vw,72px);height:clamp(58px,9vw,72px);border-radius:18px;flex:none;display:grid;place-items:center;
+    background:rgba(255,255,255,.05);border:1.5px solid currentColor;
+  }
+  .berth-icon svg{width:62%;height:62%;fill:currentColor}
+  .berth-big h2{font-size:clamp(1.7rem,5vw,2.5rem);font-weight:800;line-height:1.05;letter-spacing:.5px}
+  .berth-sub{color:var(--muted);font-size:.92rem;margin-top:.15rem}
+  .meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+  .meta-box{
+    background:rgba(6,12,34,.55);border:1px solid var(--line);border-radius:15px;padding:.72rem .9rem;min-width:0;
+  }
+  .meta-box .k{font-size:.68rem;font-weight:700;letter-spacing:1.4px;color:var(--muted);text-transform:uppercase}
+  .meta-box .v{font-size:1.02rem;font-weight:700;margin-top:.15rem;overflow-wrap:anywhere}
+  .meta-box .s{font-size:.76rem;color:var(--muted)}
+  .desc-note{
+    font-size:.88rem;color:#c6d2f4;background:rgba(76,110,255,.09);
+    border-left:3px solid var(--saffron);border-radius:0 12px 12px 0;padding:.7rem .9rem;
+  }
+  .tb-right{
+    background:rgba(6,12,34,.5);border:1px solid var(--line);border-radius:18px;
+    padding:clamp(.8rem,2.5vw,1.2rem);display:flex;flex-direction:column;gap:.4rem;min-width:0;
+  }
+  .tb-right h3{font-size:.78rem;font-weight:700;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase}
+  .tb-right svg{width:100%;height:auto;display:block}
+  .svg-note{font-size:.72rem;color:var(--muted);text-align:center}
+  .you-legend{display:inline-flex;align-items:center;gap:.4rem}
+  .you-legend i{width:14px;height:9px;border-radius:3px;background:linear-gradient(135deg,var(--saffron),var(--orange));display:inline-block;box-shadow:0 0 8px rgba(255,140,50,.7)}
+  .ticket-foot{
+    display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;
+    padding:.8rem clamp(1rem,3vw,1.7rem);border-top:1px dashed rgba(146,168,255,.25);
+    background:rgba(6,12,34,.35);font-size:.76rem;color:var(--muted);
+  }
+  .copy-btn{
+    margin-left:auto;display:inline-flex;align-items:center;gap:.45rem;
+    padding:.45rem .9rem;border-radius:10px;font-size:.8rem;font-weight:600;
+    border:1px solid var(--line-2);color:#dbe4ff;transition:all .18s;
+  }
+  .copy-btn:hover{border-color:var(--saffron);color:#ffd9a8}
+  .copy-btn svg{width:15px;height:15px;fill:currentColor}
+
+  /* ---------- coach map ---------- */
+  .map-card{padding:clamp(1.1rem,3vw,1.6rem)}
+  .map-head{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin-bottom:.9rem}
+  .map-head h3{font-size:1.02rem}
+  .map-head .coach-tag{
+    padding:.18rem .6rem;border-radius:8px;font-size:.78rem;font-weight:800;letter-spacing:.6px;
+    background:linear-gradient(135deg,rgba(255,153,51,.22),rgba(255,107,44,.16));
+    border:1px solid rgba(255,170,90,.45);color:#ffd9a8;
+  }
+  .map-head .legend-inline{margin-left:auto;font-size:.74rem;color:var(--muted);display:flex;align-items:center;gap:.4rem}
+  .strip-wrap{
+    overflow-x:auto;padding:.55rem .35rem .8rem;display:flex;gap:.6rem;scrollbar-width:thin;scrollbar-color:rgba(150,170,255,.4) transparent;
+  }
+  .strip-wrap::-webkit-scrollbar{height:8px}
+  .strip-wrap::-webkit-scrollbar-thumb{background:rgba(150,170,255,.35);border-radius:99px}
+  .bay-group{
+    flex:none;background:rgba(6,12,34,.5);border:1px solid var(--line);border-radius:14px;
+    padding:.5rem .55rem .45rem;display:flex;flex-direction:column;gap:.4rem;
+  }
+  .bay-group.has-you{border-color:rgba(255,170,90,.75);box-shadow:0 0 20px -4px rgba(255,140,50,.35)}
+  .bay-label{font-size:.64rem;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase;text-align:center}
+  .bay-cells{display:grid;gap:.28rem}
+  .cell{
+    min-width:37px;height:37px;border-radius:9px;display:grid;place-items:center;
+    font-size:.78rem;font-weight:700;color:#c9d5ff;
+    background:rgba(90,120,255,.09);border:1px solid rgba(120,150,255,.2);
+    transition:transform .12s, border-color .12s;
+  }
+  .cell:hover{border-color:var(--sky);transform:translateY(-2px)}
+  .cell.you{
+    background:linear-gradient(135deg,var(--saffron),var(--orange));
+    color:#241000;border-color:#ffc078;box-shadow:0 0 16px rgba(255,130,40,.55);
+    animation:youPulse 1.8s ease infinite;
+  }
+  @keyframes youPulse{50%{box-shadow:0 0 28px rgba(255,130,40,.9)}}
+  .map-hint{font-size:.75rem;color:var(--muted);margin-top:.2rem}
+
+  /* ---------- interactive svg cells + full coach view ---------- */
+  .svgCell{cursor:pointer}
+  .svgCell:hover rect{stroke:#fff !important;filter:brightness(1.25)}
+  .fc-toggle{
+    margin-top:.5rem;align-self:flex-start;display:inline-flex;align-items:center;gap:.45rem;
+    padding:.5rem .95rem;border-radius:11px;font-size:.8rem;font-weight:700;
+    border:1px solid var(--line-2);color:#dbe4ff;background:rgba(90,120,255,.08);transition:all .18s;
+  }
+  .fc-toggle:hover{border-color:var(--saffron);color:#ffd9a8;transform:translateY(-1px)}
+  .fc-toggle svg{width:15px;height:15px;fill:currentColor}
+  .fullcoach-wrap{display:none;padding:.3rem clamp(1rem,3vw,1.7rem) 1.25rem;border-top:1px dashed rgba(146,168,255,.25)}
+  .fullcoach-wrap.show{display:block}
+  .fc-head{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:.35rem 0 .55rem}
+  .fc-head h3{font-size:.82rem;font-weight:700;letter-spacing:1.4px;color:var(--muted);text-transform:uppercase}
+  .fc-head .legend-inline{margin-left:auto;font-size:.74rem;color:var(--muted);display:flex;align-items:center;gap:.4rem}
+  .fc-scroll{overflow-x:auto;padding:.35rem 0 .5rem;scrollbar-width:thin;scrollbar-color:rgba(150,170,255,.4) transparent}
+  .fc-scroll::-webkit-scrollbar{height:8px}
+  .fc-scroll::-webkit-scrollbar-thumb{background:rgba(150,170,255,.35);border-radius:99px}
+  #fcSvg svg{width:100%;min-width:1050px;height:auto;display:block}
+  .fc-note{font-size:.74rem;color:var(--muted);margin-top:.35rem}
+
+  /* ---------- legend ---------- */
+  .legend-card{padding:clamp(1.1rem,3vw,1.6rem)}
+  .legend-card h3{font-size:1.02rem;margin-bottom:.8rem}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;min-width:640px;font-size:.86rem}
+  th,td{padding:.6rem .8rem;text-align:left;border-bottom:1px solid var(--line)}
+  th{font-size:.7rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);font-weight:700}
+  td b{color:#ffd9a8;font-weight:700}
+  tr:hover td{background:rgba(90,120,255,.05)}
+  td code{
+    background:rgba(76,195,255,.1);border:1px solid rgba(76,195,255,.28);color:#9fdcff;
+    border-radius:6px;padding:.05rem .42rem;font-size:.78rem;font-weight:600;
+  }
+
+  footer{
+    text-align:center;color:var(--muted);font-size:.78rem;max-width:760px;
+    margin:0 auto;padding:0 1.2rem 2.6rem;line-height:1.7;
+  }
+  footer b{color:#c8d4f8;font-weight:600}
+
+  .reveal{animation:fadeUp .55s cubic-bezier(.2,.7,.3,1) both}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+  @media (max-width:900px){
+    .ticket-body{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .search-grid{grid-template-columns:1fr}
+    .find-btn{justify-content:center;padding:1rem 1.5rem}
+    .ticket-head .stamp{margin-left:0}
+    .meta-grid{grid-template-columns:1fr}
+    .map-head .legend-inline{margin-left:0;width:100%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd9a8"/><stop offset="1" stop-color="#ff8a2a"/>
+    </linearGradient>
+    <linearGradient id="gradYou" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff9933"/><stop offset="1" stop-color="#ff6b2c"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<header>
+  <div class="logo-row">
+    <div class="logo-badge">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 3h10a4 4 0 0 1 4 4v6a3 3 0 0 1-3 3l1.2 3h-2.1l-1-2.5H9.9L8.9 19H6.8L8 16a3 3 0 0 1-3-3V7a4 4 0 0 1 4-4Z"/>
+        <path d="M7.5 12.5h9M7 16.5V15m10 1.5V15M7.5 6.5h3v3h-3Zm6 0h3v3h-3Z"/>
+      </svg>
+    </div>
+    <h1>RailSeat Finder</h1>
+    <p class="tagline">Indian Railways <b>Coach &amp; Berth Locator</b> — know exactly where you'll sit</p>
+  </div>
+  <div class="track" aria-hidden="true">
+    <div class="train">
+      <svg viewBox="0 0 240 56">
+        <g>
+          <rect x="2" y="6" width="56" height="34" rx="8" fill="url(#lg)"/>
+          <rect x="10" y="13" width="16" height="12" rx="3" fill="#0a1330"/>
+          <rect x="30" y="13" width="14" height="12" rx="3" fill="#0a1330"/>
+          <rect x="6" y="30" width="48" height="7" rx="3" fill="#c96a12"/>
+          <circle cx="16" cy="44" r="5" fill="#22283f" stroke="#5a6a9a" stroke-width="2"/>
+          <circle cx="44" cy="44" r="5" fill="#22283f" stroke="#5a6a9a" stroke-width="2"/>
+          <rect x="66" y="10" width="52" height="30" rx="7" fill="#1c3a8f" stroke="#3f5fd0" stroke-width="1.5"/>
+          <rect x="73" y="16" width="11" height="11" rx="2.5" fill="#9fc3ff"/>
+          <rect x="89" y="16" width="11" height="11" rx="2.5" fill="#9fc3ff"/>
+          <rect x="105" y="16" width="6" height="11" rx="2.5" fill="#9fc3ff" opacity=".55"/>
+          <circle cx="80" cy="44" r="5" fill="#22283f" stroke="#5a6a9a" stroke-width="2"/>
+          <circle cx="106" cy="44" r="5" fill="#22283f" stroke="#5a6a9a" stroke-width="2"/>
+          <rect x="126" y="10" width="52" height="30" rx="7" fill="#25479f" stroke="#3f5fd0" stroke-width="1.5"/>
+          <rect x="133" y="16" width="11" height="11" rx="2.5" fill="#9fc3ff"/>
+          <rect x="149" y="16" width="11" height="11" rx="2.5" fill="#9fc3ff"/>
+          <rect x="165" y="16" width="6" height="11" rx="2.5" fill="#9fc3ff" opacity=".55"/>
+          <circle cx="140" cy="44" r="5" fill="#22283f" stroke="#5a6a9a" stroke-width="2"/>
+          <circle cx="166" cy="44" r="5" fill="#22283f" stroke="#5a6a9a" stroke-width="2"/>
+          <rect x="186" y="16" width="40" height="10" rx="5" fill="#2c3d68"/>
+          <rect x="196" y="26" width="20" height="10" rx="5" fill="#2c3d68"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ======== SEARCH ======== -->
+  <section class="search-card glass" aria-label="Seat search">
+    <div class="search-title"><span class="dot"></span> Find your seat</div>
+    <div class="search-grid">
+      <div class="field">
+        <label for="coachIn">Coach code</label>
+        <input id="coachIn" name="coach" placeholder="e.g. S3, B2, A1, G1, C1" autocomplete="off" spellcheck="false" list="coachList">
+        <datalist id="coachList">
+          <option value="S1"></option><option value="S3"></option><option value="B1"></option><option value="B2"></option>
+          <option value="M1"></option><option value="A1"></option><option value="AE1"></option><option value="H1"></option>
+          <option value="G1"></option><option value="C1"></option><option value="E1"></option><option value="K1"></option>
+          <option value="D1"></option><option value="J1"></option>
+        </datalist>
+        <span class="hint">S Sleeper · B 3A · M 3E · G Garib Rath · A / AE 2A · H First AC · C Chair Car · E / K Executive · D / J 2S</span>
+      </div>
+      <div class="field">
+        <label for="seatIn">Seat / berth number</label>
+        <input id="seatIn" name="seat" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 21">
+        <span class="hint">The number printed on your ticket next to the coach</span>
+      </div>
+      <button class="find-btn" id="findBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-3.5 0-4.5 1.6-4.5 3v2h-3a1 1 0 0 0-1 1v1h17V8a1 1 0 0 0-1-1h-3V5c0-1.4-1-3-4.5-3Zm-2.4 2.2h4.8c.4 0 .6.3.6.6s-.2.6-.6.6h-4.8c-.4 0-.6-.3-.6-.6s.2-.6.6-.6ZM3.5 11.5 5 19.2c.3 1.4 1.4 2.8 3 2.8h8c1.6 0 2.7-1.4 3-2.8l1.5-7.7H3.5Z"/></svg>
+        Find My Seat
+      </button>
+    </div>
+
+    <div class="quick-row" id="quickRow">
+      <span class="quick-label">Quick try:</span>
+      <button class="chip" data-coach="S3" data-seat="21">S3 · 21</button>
+      <button class="chip" data-coach="B1" data-seat="46">B1 · 46</button>
+      <button class="chip" data-coach="M1" data-seat="40">M1 · 40</button>
+      <button class="chip" data-coach="G1" data-seat="13">G1 · 13</button>
+      <button class="chip" data-coach="A1" data-seat="7">A1 · 7</button>
+      <button class="chip" data-coach="H1" data-seat="13">H1 · 13</button>
+      <button class="chip" data-coach="C1" data-seat="54">C1 · 54</button>
+      <button class="chip" data-coach="E1" data-seat="17">E1 · 17</button>
+      <button class="chip" data-coach="K1" data-seat="45">K1 · 45</button>
+      <button class="chip" data-coach="D1" data-seat="91">D1 · 91</button>
+    </div>
+
+    <div class="error-box" id="errBox" role="alert"></div>
+  </section>
+
+  <!-- ======== RESULT ======== -->
+  <section id="result" aria-live="polite">
+    <div class="ticket glass reveal">
+      <div class="ticket-head">
+        <div class="ir-mark">IR</div>
+        <div class="th-text">
+          <b>INDIAN RAILWAYS</b>
+          <span>Seat &amp; berth finding result</span>
+        </div>
+        <div class="stamp" id="stamp">S3 · 21</div>
+      </div>
+      <div class="ticket-body">
+        <div class="tb-left">
+          <div class="class-line">
+            <span class="class-code" id="tClassCode">SL</span>
+            <span class="class-name" id="tClassName">Sleeper Class</span>
+          </div>
+          <div class="berth-big">
+            <span class="berth-icon" id="tTypeIcon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="10" width="20" height="9" rx="2.2"/><circle cx="6.4" cy="6.8" r="2.6"/></svg>
+            </span>
+            <div>
+              <h2 id="tType">Middle Berth</h2>
+              <div class="berth-sub" id="tTypeSub">Bay 3 · berth 5 of 8</div>
+            </div>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-box"><div class="k">Coach</div><div class="v" id="mCoach">S3</div><div class="s" id="mCoachSub">Sleeper Class · SL</div></div>
+            <div class="meta-box"><div class="k" id="mGroupK">Bay / Cabin / Row</div><div class="v" id="mGroup">Bay 3</div><div class="s" id="mGroupSub">berth 5 of 8 in the bay</div></div>
+            <div class="meta-box"><div class="k">Berth No.</div><div class="v" id="mSeat">21</div><div class="s" id="mSeatSub">of 72 in the coach</div></div>
+            <div class="meta-box"><div class="k" id="mZoneK">Zone</div><div class="v" id="mZone">Main bay</div><div class="s" id="mZoneSub">facing sections by the window</div></div>
+          </div>
+          <p class="desc-note" id="tDesc">—</p>
+        </div>
+        <div class="tb-right">
+          <h3 id="svgTitle">Your bay — cross section</h3>
+          <div id="baySvg"></div>
+          <div class="svg-note" id="bayNote"><span class="you-legend"><i></i> your berth</span> · dashed line = aisle · tap a berth to inspect it</div>
+          <button class="fc-toggle" id="fcToggle" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20v3H2V6Zm0 5h20v3H2v-3Zm0 5h20v3H2v-3Z"/></svg>
+            <span id="fcToggleLabel">View full coach layout</span>
+          </button>
+        </div>
+      </div>
+      <div class="fullcoach-wrap" id="fullcoachWrap">
+        <div class="fc-head">
+          <h3>Full coach plan</h3>
+          <span class="coach-tag" id="fcCoach">S3</span>
+          <span class="legend-inline"><span class="you-legend"><i></i></span> your berth · tap any berth to inspect it</span>
+        </div>
+        <div class="fc-scroll"><div id="fcSvg"></div></div>
+        <p class="fc-note">Side view of the whole coach — entrance doors at both ends, vestibules connecting to the next coach, every berth clickable. Not to scale.</p>
+      </div>
+      <div class="ticket-foot">
+        <span id="genTime">—</span>
+        <button class="copy-btn" id="copyBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1Zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H8V7h11v14Z"/></svg>
+          Copy result
+        </button>
+      </div>
+    </div>
+
+    <div class="map-card glass reveal">
+      <div class="map-head">
+        <h3>Live coach map</h3>
+        <span class="coach-tag" id="mapCoach">S3</span>
+        <span class="legend-inline"><span class="you-legend"><i></i></span> your berth/seat — tap any number to inspect it</span>
+      </div>
+      <div class="strip-wrap" id="stripWrap"></div>
+      <p class="map-hint" id="mapHint">Scroll sideways to see the whole coach →</p>
+    </div>
+  </section>
+
+  <!-- ======== LEGEND ======== -->
+  <section class="legend-card glass" aria-label="Coach code guide">
+    <h3>Coach code guide</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Code</th><th>Class</th><th>Berths / Seats</th><th>Layout</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>S1–S11</code></td><td>Sleeper <b>(SL)</b></td><td>80</td><td>Bays of 8 — L·M·U ×2 + SL·SU</td></tr>
+          <tr><td><code>B1–B9</code></td><td>AC 3 Tier <b>(3A)</b></td><td>72</td><td>Bays of 8 — L·M·U ×2 + SL·SU</td></tr>
+          <tr><td><code>M1…</code></td><td>AC 3 Economy <b>(3E)</b></td><td>88</td><td>Bays of 8 — L·M·U ×2 + SL·SU</td></tr>
+          <tr><td><code>G1…</code></td><td>Garib Rath <b>(3A)</b></td><td>78</td><td>Front bay of 6 + 8 bays of 9 (with Side Middle)</td></tr>
+          <tr><td><code>A1–A3</code> · <code>AE</code></td><td>AC 2 Tier <b>(2A)</b></td><td>54</td><td>Bays of 6 — L·U ×2 + SL·SU</td></tr>
+          <tr><td><code>H1…</code></td><td>First AC <b>(1A)</b></td><td>26</td><td>Cabins A–H · odd = Lower, even = Upper</td></tr>
+          <tr><td><code>C1–C6</code></td><td>AC Chair Car <b>(CC)</b></td><td>78</td><td>2+2 front, 7 × (3+2) down-facing, 7 × (3+2) up-facing, 2+2 rear</td></tr>
+          <tr><td><code>E1–E2</code></td><td>Executive Chair Car <b>(EC)</b></td><td>56</td><td>2+2 — rows 1–7 down-facing, 8–14 up-facing</td></tr>
+          <tr><td><code>K1</code></td><td>Executive Anubhuti <b>(EA)</b></td><td>56</td><td>2+2 — same facing split as EC</td></tr>
+          <tr><td><code>D1–D4</code> · <code>J</code></td><td>Second Sitting <b>(2S)</b></td><td>108</td><td>Bench bays of 6 (3 + 3 facing)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <b>RailSeat Finder</b> is an unofficial fan-made tool and is not affiliated with IRCTC or Indian Railways.
+  Seat positions follow the built-in seat-finder engine — actual numbering on a few trains and coach makes may differ.
+  Always check your ticket and the coach position board on the platform.
+</footer>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+
+/* ---------- reference data (standard LHB/ICF layouts) ---------- */
+const BERTH_PATTERNS = {
+  8: [null,'Lower','Middle','Upper','Lower','Middle','Upper','Side Lower','Side Upper'],
+  9: [null,'Lower','Middle','Upper','Lower','Middle','Upper','Side Lower','Side Middle','Side Upper']
+};
+
+const CLASSES = {
+  S:  { name:'Sleeper Class',          code:'SL', total:80,  layout:'berth8', isBerth:true,
+        desc:'Non-AC sleeper coach: bays of 8 berths — two facing sections of Lower / Middle / Upper plus Side Lower and Side Upper along the aisle. 80 berths in 10 bays.' },
+  B:  { name:'AC 3 Tier',              code:'3A', total:72,  layout:'berth8', isBerth:true,
+        desc:'The classic air-conditioned sleeper: 72 berths in 9 bays of 8 — Lower / Middle / Upper × 2 plus Side Lower / Side Upper.' },
+  M:  { name:'AC 3 Tier Economy',     code:'3E', total:88,  layout:'berth8', isBerth:true,
+        desc:'The budget AC sleeper: 88 berths in 11 bays of 8 — the same L·M·U bay pattern with tighter spacing.' },
+  G:  { name:'Garib Rath AC 3 Tier',  code:'GR', total:78,  layout:'garib',  isBerth:true,
+        desc:'Garib Rath economy AC coach: a front bay of 6 berths, then 8 bays of 9 — every bay carries three tiers per side plus a Side Middle berth.' },
+  A:  { name:'AC 2 Tier',             code:'2A', total:54,  layout:'berth6', isBerth:true,
+        desc:'AC 2-tier sleeper: bays of 6 — Lower and Upper on each side plus one Side Lower / Side Upper pair per bay. No middle berths, curtains for every bay.' },
+  AE: { name:'AC 2 Tier (AE-coded)',  code:'2A', total:54,  layout:'berth6', isBerth:true,
+        desc:'AE-coded 2-tier coach: identical to A coaches — bays of 6 with Lower / Upper on each side plus the side pair.' },
+  H:  { name:'First AC',               code:'1A', total:26,  layout:'cabin',  isBerth:true,
+        desc:'First AC: 26 berths in lockable cabins A–H — four-berth cabins and two-berth coupés off a corridor. Odd numbers are Lower berths, even numbers Upper.' },
+  C:  { name:'AC Chair Car',           code:'CC', total:78,  layout:'cc',     isBerth:false,
+        desc:'Reserved AC day seating: a 2+2 front row, seven 3+2 rows facing down, seven facing up, and a 2+2 rear row — 78 reversible seats.' },
+  E:  { name:'Executive Chair Car',    code:'EC', total:56,  layout:'ec',     isBerth:false,
+        desc:'Executive class with wide 2+2 seats: rows 1–7 face one way, rows 8–14 the other — 56 seats in total.' },
+  K:  { name:'Executive Anubhuti',     code:'EA', total:56,  layout:'ec',     isBerth:false,
+        desc:'The premium Anubhuti class on Vande Bharat trains — same 2+2 executive layout as EC with 56 seats.' },
+  D:  { name:'Second Sitting',         code:'2S', total:108, layout:'s2',     isBerth:false,
+        desc:'Non-AC reserved seating: benches in bays of 6 (3 + 3 facing each other), 108 seats per coach.' },
+  J:  { name:'Second Sitting (J-coded)', code:'2S', total:108, layout:'s2',   isBerth:false,
+        desc:'J-coded coaches share the 2S bench layout — 108 seats in 18 bays of 6, found on Jan Shatabdi style rakes.' }
+};
+
+const CABINS_1A = [
+  { label:'A', from:1,  to:4  }, { label:'B', from:5,  to:6  },
+  { label:'C', from:7,  to:10 }, { label:'D', from:11, to:12 },
+  { label:'E', from:13, to:14 }, { label:'F', from:15, to:18 },
+  { label:'G', from:19, to:22 }, { label:'H', from:23, to:26 }
+];
+
+const BERTH6 = [null,'Lower','Upper','Lower','Upper','Side Lower','Side Upper'];
+const FRONT_GARIB = [null,'Lower','Middle','Upper','Side Lower','Side Middle','Side Upper'];
+const CC_ROW5 = ['Window','Middle','Aisle','Aisle','Window'];
+const CC_ROW4 = ['Window','Aisle','Aisle','Window'];
+const EC_ROW = ['Window','Aisle','Aisle','Window'];
+
+const ABBR_BERTH = { 'Lower':'LB','Middle':'MB','Upper':'UB','Side Lower':'SL','Side Middle':'SM','Side Upper':'SU' };
+const ABBR_SEAT = { 'Window':'W','Middle':'M','Aisle':'A' };
+
+const TIPS = {
+  'Lower':      'Doubles as your daytime seat — no climbing needed, and the most senior-friendly berth.',
+  'Middle':     'Folds up against the wall after bedtime; during the day you sit on the Lower berth.',
+  'Upper':      'Highest berth — most privacy, luggage space and undisturbed daytime naps.',
+  'Side Lower': 'Runs along the aisle with the window beside it; doubles as a day seat (and is where RAC travellers sit).',
+  'Side Middle':'The extra economy berth between Side Lower and Side Upper — found in Garib Rath coaches.',
+  'Side Upper': 'The top side berth — window view, least footfall and your own little cocoon.',
+  'Window':     'You get the wall side with a view — great for landscape photos and leaning back to sleep.',
+  'Aisle':      'Easiest to hop in and out of, but expect some foot traffic past your seat.',
+  'Middle Seat':'The centre seat of the 3-seat block — you sit between a window and an aisle traveller.'
+};
+
+const TYPE_COLORS = {
+  'Lower':'var(--green)','Middle':'var(--sky)','Upper':'var(--violet)',
+  'Side Lower':'var(--amber)','Side Middle':'var(--pink)','Side Upper':'var(--rose)',
+  'Window':'var(--green)','Aisle':'var(--amber)','Middle Seat':'var(--sky)'
+};
+
+/* ---------- state ---------- */
+let lastFind = null;       // last successful { key, coachNo, seat }
+
+/* ---------- coach parsing (matches the Python engine's directory) ---------- */
+function normalizeCoach(raw){
+  let s = String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!s) return { error: 'Type your coach code first — for example S3, B2, A1 or C1.' };
+  const alias = [ ['SL','S'], ['CC','C'], ['EC','E'], ['EA','K'], ['GR','G'], ['3A','B'], ['2A','A'], ['1A','H'], ['2S','D'], ['GEN','D'], ['UR','D'] ];
+  for (const [a, k] of alias) { if (s.startsWith(a)) { s = k + s.slice(a.length); break; } }
+  const m = s.match(/^(AE|K|J|G|H|S|B|M|A|C|E|D)(\d*)$/);
+  if (!m) return { error: 'Invalid or unsupported coach. Please check the coach code. Supported: D, J (2S) · K, E (Executive) · C (Chair Car) · G (Garib Rath) · S (Sleeper) · B (3A) · M (3E) · A, AE (2A) · H (1A).' };
+  return { key: m[1], coachNo: m[2] };
+}
+
+/* ---------- core seat computation (mirrors the Python engine 1:1) ---------- */
+function computeSeat(layout, seat, total){
+  const r = {};
+  switch (layout) {
+    case 'berth8':
+    case 'berth9': {
+      const g = layout === 'berth8' ? 8 : 9;
+      r.pos = ((seat - 1) % g) + 1;
+      r.groupNo = Math.floor((seat - 1) / g) + 1;
+      r.groupFrom = (r.groupNo - 1) * g + 1;
+      r.groupName = 'Bay ' + r.groupNo;
+      r.type = BERTH_PATTERNS[g][r.pos];
+      r.side = r.pos >= 7;
+      r.groupSize = g;
+      break;
+    }
+    case 'berth6': {
+      r.pos = ((seat - 1) % 6) + 1;
+      r.groupNo = Math.floor((seat - 1) / 6) + 1;
+      r.groupFrom = (r.groupNo - 1) * 6 + 1;
+      r.groupName = 'Bay ' + r.groupNo;
+      r.type = BERTH6[r.pos];
+      r.side = r.pos >= 5;
+      r.groupSize = 6;
+      break;
+    }
+    case 'garib': {
+      if (seat <= 6) {
+        r.pos = seat;
+        r.groupNo = 0;
+        r.groupFrom = 1;
+        r.groupName = 'Front bay';
+        r.type = FRONT_GARIB[seat];
+        r.side = seat >= 4;
+        r.groupSize = 6;
+      } else {
+        r.pos = ((seat - 7) % 9) + 1;
+        r.groupNo = Math.floor((seat - 7) / 9) + 1;
+        r.groupFrom = 7 + (r.groupNo - 1) * 9;
+        r.groupName = 'Bay ' + r.groupNo;
+        r.type = BERTH_PATTERNS[9][r.pos];
+        r.side = r.pos >= 7;
+        r.groupSize = 9;
+      }
+      break;
+    }
+    case 'cabin': {
+      const comp = CABINS_1A.find(c => seat >= c.from && seat <= c.to);
+      r.type = seat % 2 ? 'Lower' : 'Upper';
+      r.groupName = 'Cabin ' + comp.label;
+      r.groupFrom = comp.from;
+      r.pos = seat - comp.from + 1;
+      r.groupSize = comp.to - comp.from + 1;
+      r.side = false;
+      break;
+    }
+    case 'cc': {
+      let rowIdx;
+      if (seat <= 4) {
+        rowIdx = 0; r.pos = seat; r.groupSize = 4;
+        r.type = CC_ROW4[r.pos - 1];
+      } else if (seat <= 39) {
+        rowIdx = 1 + Math.floor((seat - 5) / 5);
+        r.pos = ((seat - 5) % 5) + 1; r.groupSize = 5;
+        r.type = CC_ROW5[r.pos - 1];
+      } else if (seat <= 74) {
+        rowIdx = 8 + Math.floor((seat - 40) / 5);
+        r.pos = ((seat - 40) % 5) + 1; r.groupSize = 5;
+        r.type = CC_ROW5[r.pos - 1];
+      } else {
+        rowIdx = 15; r.pos = seat - 74; r.groupSize = 4;
+        r.type = CC_ROW4[r.pos - 1];
+      }
+      r.groupNo = rowIdx + 1;
+      r.groupFrom = seat - r.pos + 1;
+      r.groupName = 'Row ' + r.groupNo;
+      r.facing = seat <= 39 ? 'Down Facing' : 'Up Facing';
+      r.side = false;
+      break;
+    }
+    case 'ec': {
+      r.pos = ((seat - 1) % 4) + 1;
+      r.groupNo = Math.floor((seat - 1) / 4) + 1;
+      r.groupFrom = (r.groupNo - 1) * 4 + 1;
+      r.groupSize = 4;
+      r.groupName = 'Row ' + r.groupNo;
+      r.type = EC_ROW[r.pos - 1];
+      r.facing = seat <= 28 ? 'Down Facing' : 'Up Facing';
+      r.side = false;
+      break;
+    }
+    case 's2': {
+      r.pos = ((seat - 1) % 6) + 1;
+      r.groupNo = Math.floor((seat - 1) / 6) + 1;
+      r.groupFrom = (r.groupNo - 1) * 6 + 1;
+      r.groupSize = 6;
+      r.groupName = 'Bay ' + r.groupNo;
+      r.type = (r.pos === 1 || r.pos === 6) ? 'Window' : (r.pos === 2 || r.pos === 5) ? 'Middle' : 'Aisle';
+      r.side = false;
+      break;
+    }
+  }
+  return r;
+}
+
+function findSeat(coachRaw, seatRaw){
+  const p = normalizeCoach(coachRaw);
+  if (p.error) return { error: p.error };
+  const cls = CLASSES[p.key];
+  const seat = Math.floor(Number(seatRaw));
+  if (!seatRaw || !Number.isFinite(seat) || seat < 1)
+    return { error: 'Invalid input! Enter a numeric seat number.' };
+  if (seat > cls.total)
+    return { error: 'Invalid seat number! Valid range: 1-' + cls.total + '.' };
+  const s = computeSeat(cls.layout, seat, cls.total);
+  return Object.assign({ key: p.key, coachNo: p.coachNo, seat, total: cls.total, layout: cls.layout, isBerth: cls.isBerth }, s);
+}
+
+/* quick type lookup for the coach map tooltips / strip cells */
+function quickType(r, seat){
+  const s = computeSeat(r.layout, seat, r.total);
+  return s.type;
+}
+
+/* ---------- groups for the coach map strip ---------- */
+function buildGroups(r){
+  const groups = [];
+  if (r.layout === 'berth8') {
+    for (let b = 1; (b - 1) * 8 < r.total; b++)
+      groups.push({ label: 'Bay ' + b, seats: range((b - 1) * 8 + 1, Math.min(b * 8, r.total)) });
+  } else if (r.layout === 'berth6') {
+    for (let b = 1; b <= 9; b++) groups.push({ label: 'Bay ' + b, seats: range((b - 1) * 6 + 1, b * 6) });
+  } else if (r.layout === 'garib') {
+    groups.push({ label: 'Front bay', seats: range(1, 6) });
+    for (let b = 1; b <= 8; b++) groups.push({ label: 'Bay ' + b, seats: range(7 + (b - 1) * 9, 6 + b * 9) });
+  } else if (r.layout === 'cabin') {
+    for (const c of CABINS_1A) groups.push({ label: 'Cabin ' + c.label, seats: range(c.from, c.to) });
+  } else if (r.layout === 'cc') {
+    groups.push({ label: 'Row 1', seats: range(1, 4) });
+    for (let row = 2; row <= 8; row++) groups.push({ label: 'Row ' + row, seats: range((row - 2) * 5 + 5, (row - 2) * 5 + 9) });
+    for (let row = 9; row <= 15; row++) groups.push({ label: 'Row ' + row, seats: range((row - 9) * 5 + 40, (row - 9) * 5 + 44) });
+    groups.push({ label: 'Row 16', seats: range(75, 78) });
+  } else if (r.layout === 'ec') {
+    for (let row = 1; row <= 14; row++) groups.push({ label: 'Row ' + row, seats: range((row - 1) * 4 + 1, row * 4) });
+  } else if (r.layout === 's2') {
+    for (let b = 1; b <= 18; b++) groups.push({ label: 'Bay ' + b, seats: range((b - 1) * 6 + 1, b * 6) });
+  }
+  return groups;
+}
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+/* ---------- tiny helpers ---------- */
+(function(){ const st = document.createElement('style'); st.textContent = '@keyframes youGlow{50%{stroke-opacity:.25}} .svgYou{animation:youGlow 1.8s ease infinite}'; document.head.appendChild(st); })();
+
+const ICONS = {
+  berth:  '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="10" width="20" height="9" rx="2.2"/><circle cx="6.4" cy="6.6" r="2.6"/></svg>',
+  window: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 3h11A2.5 2.5 0 0 1 20 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5v-13A2.5 2.5 0 0 1 6.5 3Zm0 2.5v13h11v-13h-11Z"/><path d="M11 5h2v14h-2V5ZM4 11h16v2H4v-2Z"/></svg>',
+  chair:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v8H5V5a2 2 0 0 1 2-2Zm-3 10h16l-1.6 5.4A2 2 0 0 1 16.5 20h-9a2 2 0 0 1-1.9-1.6L4 13Z"/></svg>',
+  error:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2Zm-1 8h2v5h-2v-5Zm0 7h2v2h-2v-2Z"/></svg>'
+};
+const COPY_HTML = document.getElementById('copyBtn').innerHTML;
+
+/* ---------- SVG diagram builders ---------- */
+function berthCellSvg(x, y, w, h, n, type, isYou, fs){
+  if (n == null){
+    return '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="9" fill="none" stroke="rgba(148,163,255,.18)" stroke-dasharray="4 5"/><text x="' + (x + w/2) + '" y="' + (y + h/2) + '" text-anchor="middle" dominant-baseline="central" fill="rgba(159,176,216,.45)" font-size="10">—</text></g>';
+  }
+  const label = (type || '').toUpperCase();
+  const cx = x + w/2;
+  if (isYou){
+    return '<g class="svgCell" data-seat="' + n + '"><rect class="svgYou" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="9" fill="url(#gradYou)" stroke="#ffc078" stroke-width="2"/>' +
+      '<text x="' + cx + '" y="' + (y + h/2 - 7) + '" text-anchor="middle" dominant-baseline="central" fill="#241000" font-size="' + fs + '" font-weight="800">' + label + '</text>' +
+      '<text x="' + cx + '" y="' + (y + h/2 + 12) + '" text-anchor="middle" dominant-baseline="central" fill="#3d2200" font-size="' + (fs + 1) + '" font-weight="800">' + n + '</text></g>';
+  }
+  return '<g class="svgCell" data-seat="' + n + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="9" fill="rgba(148,163,255,.10)" stroke="rgba(148,163,255,.35)"/>' +
+    '<text x="' + cx + '" y="' + (y + h/2 - 7) + '" text-anchor="middle" dominant-baseline="central" fill="#c9d5ff" font-size="' + fs + '" font-weight="600">' + label + '</text>' +
+    '<text x="' + cx + '" y="' + (y + h/2 + 12) + '" text-anchor="middle" dominant-baseline="central" fill="#8fa3d9" font-size="' + (fs + 1) + '">' + n + '</text></g>';
+}
+
+function svgBerthBay(r){
+  const g = (r.layout === 'berth9' || r.layout === 'garib') ? 9 : 8;
+  const from = r.groupFrom;
+  const to = Math.min(from + g - 1, r.total);
+  const info = {};
+  for (let n = from; n <= to; n++) info[n] = computeSeat(r.layout, n, r.total);
+  const atPos = (p) => { for (const n in info) if (info[n].pos === p) return +n; return null; };
+  let s = '<svg viewBox="0 0 360 200" role="img" aria-label="Bay cross section">';
+  s += '<rect x="4" y="4" width="352" height="192" rx="14" fill="none" stroke="rgba(150,170,255,.35)" stroke-width="2"/>';
+  s += '<rect x="7" y="72" width="6" height="44" rx="2" fill="rgba(120,180,255,.3)" stroke="rgba(150,200,255,.55)" stroke-width=".8"/>';
+  s += '<rect x="347" y="34" width="6" height="70" rx="2" fill="rgba(120,180,255,.3)" stroke="rgba(150,200,255,.55)" stroke-width=".8"/>';
+  const ys = [16, 70, 124], h = 48;
+  const stacks = [ { x: 16, w: 84, pos: [3, 2, 1] }, { x: 104, w: 84, pos: [6, 5, 4] } ];
+  for (const st of stacks){
+    for (let i = 0; i < 3; i++){
+      const p = st.pos[i], n = atPos(p);
+      s += berthCellSvg(st.x, ys[i], st.w, h, n, n ? info[n].type : null, n === r.seat, 10);
+    }
+  }
+  const side = g === 8 ? [{p:8,y:16,h:72},{p:7,y:94,h:80}] : [{p:9,y:16,h:48},{p:8,y:70,h:48},{p:7,y:124,h:50}];
+  for (const c of side){
+    const n = atPos(c.p);
+    s += berthCellSvg(252, c.y, 92, c.h, n, n ? info[n].type : null, n === r.seat, 9);
+  }
+  s += '<line x1="220" y1="16" x2="220" y2="174" stroke="rgba(159,176,216,.5)" stroke-width="1.5" stroke-dasharray="5 7"/>';
+  s += '<text x="220" y="97" transform="rotate(-90 220 97)" text-anchor="middle" fill="#9fb0d8" font-size="9.5" letter-spacing="2">AISLE</text>';
+  s += '<text x="180" y="191" text-anchor="middle" fill="#9fb0d8" font-size="9.5" letter-spacing="1.5">BAY ' + r.groupNo + ' · BERTHS ' + from + '–' + to + '</text></svg>';
+  return s;
+}
+
+function svgCompartment(r){
+  const comp = CABINS_1A.find(c => r.seat >= c.from && r.seat <= c.to);
+  const isCoupe = comp.to - comp.from === 1;
+  let s = '<svg viewBox="0 0 360 200" role="img" aria-label="Compartment diagram">';
+  s += '<rect x="272" y="4" width="84" height="192" rx="12" fill="rgba(76,110,255,.06)" stroke="rgba(146,168,255,.2)"/>';
+  s += '<text x="314" y="100" transform="rotate(-90 314 100)" text-anchor="middle" fill="#9fb0d8" font-size="10" letter-spacing="3">CORRIDOR</text>';
+  s += '<rect x="10" y="12" width="256" height="176" rx="12" fill="none" stroke="rgba(150,170,255,.4)" stroke-width="2"/>';
+  s += '<line x1="266" y1="98" x2="266" y2="148" stroke="#0d1734" stroke-width="8"/>';
+  s += '<rect x="13" y="62" width="6" height="58" rx="2" fill="rgba(120,180,255,.3)" stroke="rgba(150,200,255,.55)" stroke-width=".8"/>';
+  if (isCoupe){
+    s += berthCellSvg(24, 20, 104, 56, comp.from + 1, 'Upper', r.seat === comp.from + 1, 10);
+    s += berthCellSvg(24, 118, 104, 56, comp.from, 'Lower', r.seat === comp.from, 10);
+  } else {
+    s += berthCellSvg(24, 20, 100, 56, comp.from + 1, 'Upper', r.seat === comp.from + 1, 10);
+    s += berthCellSvg(24, 118, 100, 56, comp.from, 'Lower', r.seat === comp.from, 10);
+    s += berthCellSvg(148, 20, 100, 56, comp.from + 3, 'Upper', r.seat === comp.from + 3, 10);
+    s += berthCellSvg(148, 118, 100, 56, comp.from + 2, 'Lower', r.seat === comp.from + 2, 10);
+  }
+  s += '<text x="138" y="196" text-anchor="middle" fill="#9fb0d8" font-size="9.5" letter-spacing="1.5">CABIN ' + comp.label + ' · BERTHS ' + comp.from + '–' + comp.to + '</text></svg>';
+  return s;
+}
+
+function seatCellSvg(x, y, w, h, n, letter, isYou){
+  const cx = x + w/2;
+  if (isYou){
+    return '<g class="svgCell" data-seat="' + n + '"><rect class="svgYou" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" fill="url(#gradYou)" stroke="#ffc078" stroke-width="2"/>' +
+      '<text x="' + cx + '" y="' + (y + 23) + '" text-anchor="middle" dominant-baseline="central" fill="#241000" font-size="14" font-weight="800">' + n + '</text>' +
+      '<text x="' + cx + '" y="' + (y + 43) + '" text-anchor="middle" dominant-baseline="central" fill="#3d2200" font-size="10" font-weight="800">' + letter + '</text></g>';
+  }
+  return '<g class="svgCell" data-seat="' + n + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" fill="rgba(148,163,255,.10)" stroke="rgba(148,163,255,.35)"/>' +
+    '<text x="' + cx + '" y="' + (y + 23) + '" text-anchor="middle" dominant-baseline="central" fill="#dbe4ff" font-size="13" font-weight="700">' + n + '</text>' +
+    '<text x="' + cx + '" y="' + (y + 43) + '" text-anchor="middle" dominant-baseline="central" fill="#8fa3d9" font-size="9.5">' + letter + '</text></g>';
+}
+
+function emptySeatSvg(x, y, w, h){
+  return '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" fill="none" stroke="rgba(148,163,255,.18)" stroke-dasharray="4 5"/><text x="' + (x + w/2) + '" y="' + (y + h/2) + '" text-anchor="middle" dominant-baseline="central" fill="rgba(159,176,216,.45)" font-size="11">—</text></g>';
+}
+
+function svgChairRow(r){
+  const five = r.groupSize === 5;
+  const w = five ? 44 : 48, gap = five ? 8 : 10, aisle = five ? 50 : 54;
+  const aCount = five ? 3 : 2, bCount = five ? 2 : 2;
+  const from = r.seat - r.pos + 1, to = from + r.groupSize - 1;
+  const info = {};
+  for (let n = from; n <= to; n++) info[n] = computeSeat(r.layout, n, r.total);
+  const wA = aCount * w + (aCount - 1) * gap;
+  const total = wA + aisle + bCount * w + (bCount - 1) * gap;
+  const x0 = (360 - total) / 2;
+  const seatX = (pos) => pos <= aCount ? x0 + (pos - 1) * (w + gap) : x0 + wA + aisle + (pos - aCount - 1) * (w + gap);
+  let s = '<svg viewBox="0 0 360 150" role="img" aria-label="Row diagram">';
+  s += '<text x="352" y="14" text-anchor="end" fill="#9fb0d8" font-size="8.5" letter-spacing="1.5">DIRECTION OF TRAVEL</text>';
+  s += '<line x1="296" y1="23" x2="344" y2="23" stroke="#9fb0d8" stroke-width="1.5"/><path d="M344 23l-7-3.5v7z" fill="#9fb0d8"/>';
+  s += '<line x1="6" y1="32" x2="6" y2="118" stroke="rgba(150,170,255,.4)" stroke-width="2"/>';
+  s += '<line x1="354" y1="32" x2="354" y2="118" stroke="rgba(150,170,255,.4)" stroke-width="2"/>';
+  s += '<rect x="8" y="52" width="5" height="46" rx="2" fill="rgba(120,180,255,.3)" stroke="rgba(150,200,255,.5)" stroke-width=".7"/>';
+  s += '<rect x="347" y="52" width="5" height="46" rx="2" fill="rgba(120,180,255,.3)" stroke="rgba(150,200,255,.5)" stroke-width=".7"/>';
+  const aMid = x0 + wA + aisle / 2;
+  s += '<line x1="' + aMid + '" y1="40" x2="' + aMid + '" y2="112" stroke="rgba(159,176,216,.5)" stroke-width="1.5" stroke-dasharray="5 6"/>';
+  s += '<text x="' + aMid + '" y="84" transform="rotate(-90 ' + aMid + ' 84)" text-anchor="middle" fill="#9fb0d8" font-size="9" letter-spacing="2">AISLE</text>';
+  const y = 44, h = 58;
+  for (let n = from; n <= to; n++){
+    s += seatCellSvg(seatX(info[n].pos), y, w, h, n, info[n].type[0], n === r.seat);
+  }
+  s += '<text x="180" y="142" text-anchor="middle" fill="#9fb0d8" font-size="9.5" letter-spacing="1.5">ROW ' + r.groupNo + ' · SEATS ' + from + '–' + to + '</text></svg>';
+  return s;
+}
+
+function svgBay2S(r){
+  const from = r.seat - r.pos + 1, to = from + 5;
+  const info = {};
+  for (let n = from; n <= to; n++) info[n] = computeSeat(r.layout, n, r.total);
+  const cols = [22, 118, 214], w = 88;
+  let s = '<svg viewBox="0 0 360 160" role="img" aria-label="Bay diagram">';
+  s += '<text x="352" y="12" text-anchor="end" fill="#9fb0d8" font-size="8.5" letter-spacing="1.5">DIRECTION OF TRAVEL</text>';
+  s += '<line x1="296" y1="21" x2="344" y2="21" stroke="#9fb0d8" stroke-width="1.5"/><path d="M344 21l-7-3.5v7z" fill="#9fb0d8"/>';
+  s += '<line x1="12" y1="30" x2="12" y2="134" stroke="rgba(150,170,255,.4)" stroke-width="2"/>';
+  s += '<line x1="344" y1="30" x2="344" y2="134" stroke="rgba(150,170,255,.4)" stroke-width="2"/>';
+  s += '<rect x="14" y="56" width="5" height="52" rx="2" fill="rgba(120,180,255,.3)" stroke="rgba(150,200,255,.5)" stroke-width=".7"/>';
+  s += '<line x1="320" y1="36" x2="320" y2="128" stroke="rgba(159,176,216,.5)" stroke-width="1.5" stroke-dasharray="5 6"/>';
+  s += '<text x="320" y="86" transform="rotate(-90 320 86)" text-anchor="middle" fill="#9fb0d8" font-size="9" letter-spacing="2">AISLE</text>';
+  for (let c = 0; c < 3; c++){
+    const topN = from + c, botN = from + 5 - c;
+    s += seatCellSvg(cols[c], 32, w, 46, topN, info[topN].type[0], topN === r.seat);
+    s += seatCellSvg(cols[c], 86, w, 46, botN, info[botN].type[0], botN === r.seat);
+  }
+  s += '<text x="178" y="152" text-anchor="middle" fill="#9fb0d8" font-size="9.5" letter-spacing="1.5">BAY ' + r.groupNo + ' · SEATS ' + from + '–' + to + ' · two facing benches</text></svg>';
+  return s;
+}
+
+function svgBay2A(r){
+  const from = r.groupFrom, to = from + 5;
+  const info = {};
+  for (let n = from; n <= to; n++) info[n] = computeSeat(r.layout, n, r.total);
+  const atPos = (p) => { for (const n in info) if (info[n].pos === p) return +n; return null; };
+  let s = '<svg viewBox="0 0 360 200" role="img" aria-label="Bay cross section">';
+  s += '<rect x="4" y="4" width="352" height="192" rx="14" fill="none" stroke="rgba(150,170,255,.35)" stroke-width="2"/>';
+  s += '<rect x="7" y="72" width="6" height="44" rx="2" fill="rgba(120,180,255,.3)" stroke="rgba(150,200,255,.55)" stroke-width=".8"/>';
+  s += '<rect x="347" y="34" width="6" height="70" rx="2" fill="rgba(120,180,255,.3)" stroke="rgba(150,200,255,.55)" stroke-width=".8"/>';
+  const stacks = [ { x: 16, w: 100, pos: [2, 1] }, { x: 120, w: 100, pos: [4, 3] } ];
+  const ys = [24, 100], h = 70;
+  for (const st of stacks){
+    for (let i = 0; i < 2; i++){
+      const n = atPos(st.pos[i]);
+      s += berthCellSvg(st.x, ys[i], st.w, h, n, n ? info[n].type : null, n === r.seat, 10);
+    }
+  }
+  const s6 = atPos(6), s5 = atPos(5);
+  s += berthCellSvg(250, 24, 94, 70, s6, s6 ? info[s6].type : null, s6 === r.seat, 9);
+  s += berthCellSvg(250, 100, 94, 70, s5, s5 ? info[s5].type : null, s5 === r.seat, 9);
+  s += '<line x1="232" y1="16" x2="232" y2="174" stroke="rgba(159,176,216,.5)" stroke-width="1.5" stroke-dasharray="5 7"/>';
+  s += '<text x="232" y="97" transform="rotate(-90 232 97)" text-anchor="middle" fill="#9fb0d8" font-size="9.5" letter-spacing="2">AISLE</text>';
+  s += '<text x="180" y="191" text-anchor="middle" fill="#9fb0d8" font-size="9.5" letter-spacing="1.5">BAY ' + r.groupNo + ' · BERTHS ' + from + '–' + to + '</text></svg>';
+  return s;
+}
+
+function svgGaribFront(r){
+  let s = '<svg viewBox="0 0 360 200" role="img" aria-label="Front bay cross section">';
+  s += '<rect x="4" y="4" width="352" height="192" rx="14" fill="none" stroke="rgba(150,170,255,.35)" stroke-width="2"/>';
+  s += '<rect x="7" y="72" width="6" height="44" rx="2" fill="rgba(120,180,255,.3)" stroke="rgba(150,200,255,.55)" stroke-width=".8"/>';
+  s += '<rect x="347" y="34" width="6" height="70" rx="2" fill="rgba(120,180,255,.3)" stroke="rgba(150,200,255,.55)" stroke-width=".8"/>';
+  const ys = [16, 70, 124], h = 48;
+  for (let i = 0; i < 3; i++){
+    const n = 3 - i; // Upper, Middle, Lower top to bottom (berths 3, 2, 1)
+    s += berthCellSvg(36, ys[i], 110, h, n, FRONT_GARIB[n], n === r.seat, 10);
+  }
+  for (let i = 0; i < 3; i++){
+    const n = 6 - i; // Side Upper, Side Middle, Side Lower top to bottom (berths 6, 5, 4)
+    s += berthCellSvg(250, ys[i], 94, h, n, FRONT_GARIB[n], n === r.seat, 9);
+  }
+  s += '<line x1="200" y1="16" x2="200" y2="174" stroke="rgba(159,176,216,.5)" stroke-width="1.5" stroke-dasharray="5 7"/>';
+  s += '<text x="200" y="97" transform="rotate(-90 200 97)" text-anchor="middle" fill="#9fb0d8" font-size="9.5" letter-spacing="2">AISLE</text>';
+  s += '<text x="180" y="191" text-anchor="middle" fill="#9fb0d8" font-size="9.5" letter-spacing="1.5">FRONT BAY · BERTHS 1–6</text></svg>';
+  return s;
+}
+
+function diagramFor(r){
+  if (r.layout === 'cabin') return svgCompartment(r);
+  if (r.layout === 'garib') return r.groupNo === 0 ? svgGaribFront(r) : svgBerthBay(r);
+  if (r.layout === 'berth8' || r.layout === 'berth9') return svgBerthBay(r);
+  if (r.layout === 'berth6') return svgBay2A(r);
+  if (r.layout === 's2') return svgBay2S(r);
+  return svgChairRow(r);
+}
+
+/* ---------- full coach plan (side view, with doors + vestibules) ---------- */
+/* green window marker — drawn on the coach wall beside window berths/seats */
+const W_MARK = (x, y, fs) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" fill="#4ade80" font-size="' + (fs || 8) + '" font-weight="800" font-style="italic">W</text>';
+
+function fcBerthCell(x, y, w, h, n, r, fs){
+  const info = computeSeat(r.layout, n, r.total);
+  const t = info.type;
+  const you = n === r.seat;
+  const abbr = ((r.isBerth ? ABBR_BERTH : ABBR_SEAT)[t] || '?');
+  const cx = x + w/2;
+  const fsN = fs || 11, fsY = (fs || 11) + 1;
+  if (you){
+    return '<g class="svgCell" data-seat="' + n + '"><title>' + (r.isBerth ? 'Berth ' : 'Seat ') + n + ' — ' + t + (info.facing ? ' · ' + info.facing : '') + ' · YOURS</title><rect class="svgYou" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" fill="url(#gradYou)" stroke="#ffc078" stroke-width="1.6"/>' +
+      '<text x="' + cx + '" y="' + (y + h/2 + 3.5) + '" text-anchor="middle" dominant-baseline="central" fill="#241000" font-size="' + fsY + '" font-weight="800">' + n + '</text></g>';
+  }
+  const tint = TYPE_COLORS[t] || 'var(--sky)';
+  return '<g class="svgCell" data-seat="' + n + '" data-abbr="' + abbr + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" fill="rgba(148,163,255,.10)" stroke="rgba(148,163,255,.3)"/>' +
+    '<title>' + (r.isBerth ? 'Berth ' : 'Seat ') + n + ' — ' + t + (info.facing ? ' · ' + info.facing : (r.layout === 'cabin' ? ' · ' + info.groupName : '')) + '</title>' +
+    '<text x="' + cx + '" y="' + (y + h/2 + 3.5) + '" text-anchor="middle" dominant-baseline="central" fill="' + tint + '" font-size="' + fsN + '" font-weight="700">' + n + '</text></g>';
+}
+
+const hasMidNote = (r) => r.layout === 'cc' || r.layout === 'ec' || r.layout === 's2';
+
+/* ---------- full coach plan: chair-car top view (banks split by centre aisle) ---------- */
+function svgFullCoachTop(r){
+  const groups = buildGroups(r);
+  // bank sizes per row: CC 3|2 (2|2 for the 4-seat end rows), EC/EA 2|2, 2S 3|3
+  const banksFor = (n) => r.layout === 's2' ? [3, 3] : (r.layout === 'ec' || n === 4) ? [2, 2] : [3, 2];
+  const hasMid = r.layout === 'cc' || r.layout === 'ec' || r.layout === 's2';
+  const midAfter = r.layout === 'cc' ? 39 : r.layout === 's2' ? 48 : 28;   // last seat before the mid-coach vestibule
+  const midW = 26, midGap = 8;
+  const nMid = hasMid ? groups.findIndex(g => g.seats.includes(midAfter)) + 1 : 0;
+  const cellW = 34, gapX = 4, gap = 3;
+  const topY = 38, bankH = 72, aisleH = 20;
+  const botY = topY + bankH + aisleH;
+  const H = botY + bankH + 30;
+  const doorW = 24, vestW = 30;
+  const seatsW = groups.length * (cellW + gapX) - gapX + (hasMid ? midW + 2 * midGap : 0);
+  const W = 14 + doorW + 5 + vestW + 9 + seatsW + 9 + vestW + 5 + doorW + 14;
+  const fullTop = topY - 3, fullH = bankH * 2 + aisleH + 6;
+  const seatX0 = 14 + doorW + 5 + vestW + 9;
+  let x = 14;
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Full coach plan — top view">';
+  // coach body + window strips (top and bottom walls)
+  s += '<rect x="6" y="26" width="' + (W - 12) + '" height="' + (H - 44) + '" rx="14" fill="rgba(10,18,44,.55)" stroke="rgba(150,170,255,.35)" stroke-width="2"/>';
+  s += '<rect x="' + (seatX0 - 6) + '" y="' + (topY - 5) + '" width="' + (seatsW + 12) + '" height="4" rx="2" fill="rgba(120,180,255,.3)" stroke="rgba(150,200,255,.5)" stroke-width=".7"/>';
+  s += '<rect x="' + (seatX0 - 6) + '" y="' + (botY + bankH + 1) + '" width="' + (seatsW + 12) + '" height="4" rx="2" fill="rgba(120,180,255,.3)" stroke="rgba(150,200,255,.5)" stroke-width=".7"/>';
+  // front door + vestibule
+  s += '<g><rect x="' + x + '" y="' + fullTop + '" width="' + doorW + '" height="' + fullH + '" rx="5" fill="rgba(76,195,255,.08)" stroke="rgba(76,195,255,.45)" stroke-width="1.2" stroke-dasharray="4 4"/>' +
+    '<text x="' + (x + doorW/2) + '" y="' + (H - 9) + '" text-anchor="middle" fill="#9fb0d8" font-size="8" font-weight="700" letter-spacing="1">DOOR</text></g>';
+  x += doorW + 5;
+  s += '<g><rect x="' + x + '" y="' + (fullTop + 6) + '" width="' + vestW + '" height="' + (fullH - 12) + '" rx="5" fill="rgba(167,139,250,.07)" stroke="rgba(167,139,250,.4)" stroke-width="1.2"/>' +
+    '<text x="' + (x + vestW/2) + '" y="' + (H - 9) + '" text-anchor="middle" fill="#9fb0d8" font-size="7.5" letter-spacing="1">VESTIBULE</text></g>';
+  x += vestW + 9;
+  // rows: bank A (window→aisle) above the centre aisle, bank B below it
+  let secEnd = 0, sec2Start = 0;
+  groups.forEach((grp, gi) => {
+    const seats = grp.seats, [a, b] = banksFor(seats.length);
+    const inRow = seats.includes(r.seat);
+    s += '<g><rect x="' + (x - 3) + '" y="' + (topY - 3) + '" width="' + (cellW + 6) + '" height="' + fullH + '" rx="7" fill="rgba(6,12,34,.5)" stroke="' + (inRow ? 'rgba(255,170,90,.75)' : 'rgba(146,168,255,.16)') + '"/>' +
+      '<text x="' + (x + cellW/2) + '" y="' + (topY - 9) + '" text-anchor="middle" fill="' + (inRow ? '#ffd9a8' : '#9fb0d8') + '" font-size="8" font-weight="700" letter-spacing="1">' + grp.label.toUpperCase() + '</text></g>';
+    const hA = (bankH - (a - 1) * gap) / a, hB = (bankH - (b - 1) * gap) / b;
+    // 2S bays alternate (benches face each other in pairs): even bays reverse both banks —
+    // bay 2 shows 12,11,10 top / 9,8,7 bottom, i.e. the second half of the serpentine
+    const flip = r.layout === 's2' && (gi % 2 === 1);
+    const aSeats = flip ? seats.slice(a).reverse() : seats.slice(0, a);
+    const bSeats = flip ? seats.slice(0, a).reverse() : seats.slice(a);
+    for (let i = 0; i < a; i++)
+      s += fcBerthCell(x, topY + i * (hA + gap), cellW, hA, aSeats[i], r);
+    for (let j = 0; j < b; j++)
+      s += fcBerthCell(x, botY + j * (hB + gap), cellW, hB, bSeats[j], r);
+    // green W markers at the window walls: outermost seat of each bank
+    s += W_MARK(x + cellW/2, topY - 3, 7) + W_MARK(x + cellW/2, botY + bankH + 3, 7);
+    x += cellW + gapX;
+    // mid-coach vestibule between the down-facing and up-facing sections (CC after seat 39, EC/EA after 28)
+    if (hasMid && gi === nMid - 1){
+      secEnd = x - gapX;
+      sec2Start = x + midW + 2 * midGap;
+      const mx = x + midGap;
+      s += '<g><rect x="' + (mx - 3) + '" y="' + (topY - 3) + '" width="' + (midW + 6) + '" height="' + (bankH + 6) + '" rx="6" fill="rgba(167,139,250,.07)" stroke="rgba(167,139,250,.4)" stroke-width="1.2"/>' +
+        '<rect x="' + (mx - 3) + '" y="' + (botY - 3) + '" width="' + (midW + 6) + '" height="' + (bankH + 6) + '" rx="6" fill="rgba(167,139,250,.07)" stroke="rgba(167,139,250,.4)" stroke-width="1.2"/>' +
+        '<text x="' + (mx + midW/2) + '" y="' + (topY + bankH/2) + '" transform="rotate(-90 ' + (mx + midW/2) + ' ' + (topY + bankH/2) + ')" text-anchor="middle" fill="#9fb0d8" font-size="6.5" letter-spacing="1.5">VESTIBULE</text>' +
+        '<text x="' + (mx + midW/2) + '" y="' + (botY + bankH/2) + '" transform="rotate(-90 ' + (mx + midW/2) + ' ' + (botY + bankH/2) + ')" text-anchor="middle" fill="#9fb0d8" font-size="6.5" letter-spacing="1.5">VESTIBULE</text></g>';
+      x += midW + 2 * midGap;
+    }
+  });
+  // centre aisle running the length of the coach
+  s += '<rect x="' + (seatX0 - 3) + '" y="' + (topY + bankH + 2) + '" width="' + (seatsW + 6) + '" height="' + (aisleH - 4) + '" fill="none"/>';
+  s += '<line x1="' + seatX0 + '" y1="' + (topY + bankH + 2) + '" x2="' + (seatX0 + seatsW) + '" y2="' + (topY + bankH + 2) + '" stroke="rgba(159,176,216,.5)" stroke-width="1.2" stroke-dasharray="5 6"/>';
+  s += '<line x1="' + seatX0 + '" y1="' + (botY - 2) + '" x2="' + (seatX0 + seatsW) + '" y2="' + (botY - 2) + '" stroke="rgba(159,176,216,.5)" stroke-width="1.2" stroke-dasharray="5 6"/>';
+  const aMidY = topY + bankH + aisleH / 2 + 1;
+  const facingLabels = r.layout === 'cc' || r.layout === 'ec';   // 2S benches face within bays, not in sections
+  if (hasMid && secEnd){
+    // section 1 and section 2, split at the mid vestibule
+    s += '<text x="' + ((seatX0 + secEnd) / 2) + '" y="' + (aMidY - 3.5) + '" text-anchor="middle" fill="#9fb0d8" font-size="7" letter-spacing="2.5">AISLE</text>';
+    s += '<text x="' + ((sec2Start + seatX0 + seatsW) / 2) + '" y="' + (aMidY - 3.5) + '" text-anchor="middle" fill="#9fb0d8" font-size="7" letter-spacing="2.5">AISLE</text>';
+    if (facingLabels){
+      s += '<text x="' + ((seatX0 + secEnd) / 2) + '" y="' + (aMidY + 6) + '" text-anchor="middle" fill="rgba(159,176,216,.8)" font-size="6.5" letter-spacing="1.5">DOWN-FACING</text>';
+      s += '<text x="' + ((sec2Start + seatX0 + seatsW) / 2) + '" y="' + (aMidY + 6) + '" text-anchor="middle" fill="rgba(159,176,216,.8)" font-size="6.5" letter-spacing="1.5">UP-FACING</text>';
+    }
+  } else {
+    s += '<text x="' + (seatX0 + seatsW/2) + '" y="' + aMidY + '" text-anchor="middle" dominant-baseline="central" fill="#9fb0d8" font-size="8.5" letter-spacing="3">AISLE</text>';
+  }
+  // rear vestibule + door
+  x += 5;
+  s += '<g><rect x="' + x + '" y="' + (fullTop + 6) + '" width="' + vestW + '" height="' + (fullH - 12) + '" rx="5" fill="rgba(167,139,250,.07)" stroke="rgba(167,139,250,.4)" stroke-width="1.2"/>' +
+    '<text x="' + (x + vestW/2) + '" y="' + (H - 9) + '" text-anchor="middle" fill="#9fb0d8" font-size="7.5" letter-spacing="1">VESTIBULE</text></g>';
+  x += vestW + 5;
+  s += '<g><rect x="' + x + '" y="' + fullTop + '" width="' + doorW + '" height="' + fullH + '" rx="5" fill="rgba(76,195,255,.08)" stroke="rgba(76,195,255,.45)" stroke-width="1.2" stroke-dasharray="4 4"/>' +
+    '<text x="' + (x + doorW/2) + '" y="' + (H - 9) + '" text-anchor="middle" fill="#9fb0d8" font-size="8" font-weight="700" letter-spacing="1">DOOR</text></g>';
+  s += '</svg>';
+  return s;
+}
+
+function svgFullCoach(r){
+  const groups = buildGroups(r);
+  const berthish = r.isBerth && r.layout !== 'cabin';
+  const H = berthish ? 148 : 138;
+  const cellW = 34, cellH = 26, gapX = 3, gapY = 5;
+  const doorW = 26, vestW = 34;
+  const refBay = r.layout === 'berth8' || r.layout === 'berth9' || r.layout === 'garib';
+  const bayW8 = 3 * cellW + 2 * gapX + 12 + cellW;   // two 3-berth benches + aisle + side column
+  const baysW = groups.reduce((a, g) => a + ((berthish && refBay) ? bayW8 : (berthish ? Math.ceil(g.seats.length / 2) : g.seats.length) * (cellW + gapX) - gapX) + 16, 0);
+  const W = 14 + doorW + 6 + vestW + 10 + baysW + 4 + vestW + 6 + doorW + 14;
+  let x = 14;
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Full coach plan">';
+  // coach body
+  s += '<rect x="6" y="26" width="' + (W - 12) + '" height="' + (H - 44) + '" rx="14" fill="rgba(10,18,44,.55)" stroke="rgba(150,170,255,.35)" stroke-width="2"/>';
+  // front door + vestibule
+  s += '<g><rect x="' + x + '" y="34" width="' + doorW + '" height="' + (H - 56) + '" rx="5" fill="rgba(76,195,255,.08)" stroke="rgba(76,195,255,.45)" stroke-width="1.2" stroke-dasharray="4 4"/>' +
+    '<text x="' + (x + doorW/2) + '" y="' + (H - 14) + '" text-anchor="middle" fill="#9fb0d8" font-size="8" font-weight="700" letter-spacing="1">DOOR</text></g>';
+  x += doorW + 6;
+  s += '<g><rect x="' + x + '" y="40" width="' + vestW + '" height="' + (H - 68) + '" rx="5" fill="rgba(167,139,250,.07)" stroke="rgba(167,139,250,.4)" stroke-width="1.2"/>' +
+    '<text x="' + (x + vestW/2) + '" y="' + (H - 14) + '" text-anchor="middle" fill="#9fb0d8" font-size="7.5" letter-spacing="1">VESTIBULE</text></g>';
+  x += vestW + 10;
+  // bays / rows / cabins
+  const topY = 34, botY = topY + cellH + gapY;
+  groups.forEach((grp) => {
+    const seats = grp.seats, n = seats.length;
+    const inBay = seats.includes(r.seat);
+    if (berthish && refBay){
+      // reference layout: two facing 3-berth benches (L·M·U) with the side column (SL / SU / SM) across a narrow aisle
+      const aisleW = 12;
+      const gw = bayW8;
+      const from = seats[0];
+      s += '<g><rect x="' + (x - 4) + '" y="' + (topY - 6) + '" width="' + (gw + 8) + '" height="' + (botY + cellH - topY + 12) + '" rx="8" fill="rgba(6,12,34,.5)" stroke="' + (inBay ? 'rgba(255,170,90,.75)' : 'rgba(146,168,255,.16)') + '"/>' +
+        '<text x="' + (x + gw/2) + '" y="' + (topY - 12) + '" text-anchor="middle" fill="' + (inBay ? '#ffd9a8' : '#9fb0d8') + '" font-size="8" font-weight="700" letter-spacing="1">' + grp.label.toUpperCase() + '</text></g>';
+      // bench 1 (berths 1-3) faces bench 2 (berths 4-6)
+      for (let i = 0; i < 3; i++) s += fcBerthCell(x + i * (cellW + gapX), topY, cellW, cellH, from + i, r);
+      if (n >= 8) for (let i = 0; i < 3; i++) s += fcBerthCell(x + i * (cellW + gapX), botY, cellW, cellH, from + 3 + i, r);
+      // narrow aisle, then the side column — for 9-berth bays it aligns with the second
+      // bench (13/14/15 sits opposite the gap between 7,8,9 and 10,11,12), for 8-berth bays
+      // it spans the bay; the Garib front bay keeps its 1-2-3 bench + side stack layout
+      const ax = x + 3 * cellW + 2 * gapX + aisleW / 2;
+      s += '<line x1="' + ax + '" y1="' + (topY - 2) + '" x2="' + ax + '" y2="' + (botY + cellH + 2) + '" stroke="rgba(159,176,216,.45)" stroke-width="1.2" stroke-dasharray="3 4"/>';
+      const sx = x + 3 * cellW + 2 * gapX + aisleW;
+      const sideP = n >= 9 ? [from + 6, from + 7, from + 8] : n >= 8 ? [from + 6, from + 7] : [from + 3, from + 4, from + 5];
+      if (sideP.length === 2){
+        s += fcBerthCell(sx, topY, cellW, cellH, sideP[0], r);
+        s += fcBerthCell(sx, botY, cellW, cellH, sideP[1], r);
+      } else {
+        const hS = (botY + cellH - topY - 2 * 3) / 3;
+        const yOff = n >= 9 ? (botY - topY) / 2 : 0;   // 9-bay side stack sits lower, opposite the second bench
+        sideP.forEach((sn, i) => s += fcBerthCell(sx, topY + yOff + i * (hS + 3), cellW, hS, sn, r, 9));
+      }
+      // green W markers at the window wall: Lower berths (top bench, bottom bench) and the side pair
+      s += W_MARK(x + cellW/2, topY - 1.5, 7) + W_MARK(x + cellW/2, botY + cellH + 1.5, 7) + W_MARK(sx + cellW + 5, topY + cellH/2, 7);
+      x += gw + 16;
+      return;
+    }
+    const cols = berthish ? Math.ceil(n / 2) : n;
+    const rows = berthish ? (n > cols ? 2 : 1) : 1;
+    const gw = cols * cellW + (cols - 1) * gapX;
+    s += '<g><rect x="' + (x - 4) + '" y="' + (topY - 6) + '" width="' + (gw + 8) + '" height="' + (rows === 2 ? botY + cellH - topY + 12 : cellH + 12) + '" rx="8" fill="rgba(6,12,34,.5)" stroke="' + (inBay ? 'rgba(255,170,90,.75)' : 'rgba(146,168,255,.16)') + '"/>' +
+      '<text x="' + (x + gw/2) + '" y="' + (topY - 12) + '" text-anchor="middle" fill="' + (inBay ? '#ffd9a8' : '#9fb0d8') + '" font-size="8" font-weight="700" letter-spacing="1">' + grp.label.toUpperCase() + '</text></g>';
+    seats.forEach((seat, i) => {
+      const col = berthish ? Math.floor(i / 2) : i;
+      const row = berthish ? i % 2 : 0;
+      s += fcBerthCell(x + col * (cellW + gapX), row === 0 ? topY : botY, cellW, cellH, seat, r);
+    });
+    if (r.layout === 'berth6'){
+      // 2A: L/U pairs along the window wall, side pair across the aisle — divider + W markers
+      const ax6 = x + 2 * (cellW + gapX) - gapX / 2;
+      s += '<line x1="' + ax6 + '" y1="' + (topY - 2) + '" x2="' + ax6 + '" y2="' + (botY + cellH + 2) + '" stroke="rgba(159,176,216,.45)" stroke-width="1.2" stroke-dasharray="3 4"/>';
+      s += W_MARK(x - 3, topY + cellH/2, 7) + W_MARK(x + (cellW + gapX) - 3, topY + cellH/2, 7) + W_MARK(x + 2 * (cellW + gapX) + cellW + 5, topY + cellH/2, 7);
+    }
+    if (r.layout === 'cabin'){
+      // 1A: the first column of each cabin sits against the window wall
+      s += W_MARK(x - 3, topY + cellH/2, 7);
+    }
+    x += gw + 16;
+  });
+  // rear vestibule + door
+  x += 4;
+  s += '<g><rect x="' + x + '" y="40" width="' + vestW + '" height="' + (H - 68) + '" rx="5" fill="rgba(167,139,250,.07)" stroke="rgba(167,139,250,.4)" stroke-width="1.2"/>' +
+    '<text x="' + (x + vestW/2) + '" y="' + (H - 14) + '" text-anchor="middle" fill="#9fb0d8" font-size="7.5" letter-spacing="1">VESTIBULE</text></g>';
+  x += vestW + 6;
+  s += '<g><rect x="' + x + '" y="34" width="' + doorW + '" height="' + (H - 56) + '" rx="5" fill="rgba(76,195,255,.08)" stroke="rgba(76,195,255,.45)" stroke-width="1.2" stroke-dasharray="4 4"/>' +
+    '<text x="' + (x + doorW/2) + '" y="' + (H - 14) + '" text-anchor="middle" fill="#9fb0d8" font-size="8" font-weight="700" letter-spacing="1">DOOR</text></g>';
+  s += '</svg>';
+  return s;
+}
+
+/* ---------- rendering ---------- */
+function renderTicket(r){
+  const cls = CLASSES[r.key];
+  const coach = r.key + r.coachNo;
+  const unit = r.isBerth ? 'berth' : 'seat';
+  const typeLabel = r.isBerth ? r.type + ' Berth' : r.type + ' Seat';
+  const color = TYPE_COLORS[r.type] || 'var(--saffron)';
+  const cabin = r.layout === 'cabin';
+  const rowish = r.layout === 'cc' || r.layout === 'ec';
+
+  $('stamp').textContent = coach + ' · ' + r.seat;
+  $('tClassCode').textContent = cls.code;
+  $('tClassName').textContent = cls.name;
+  const tType = $('tType'); tType.textContent = typeLabel; tType.style.color = color;
+  const icon = $('tTypeIcon'); icon.style.color = color;
+  icon.innerHTML = r.isBerth ? ICONS.berth : (r.type === 'Window' ? ICONS.window : ICONS.chair);
+  const abbr = (r.isBerth ? ABBR_BERTH : ABBR_SEAT)[r.type];
+  $('tTypeSub').textContent = (abbr ? abbr + ' · ' : '') + r.groupName + ' · ' + unit + ' ' + r.pos + ' of ' + r.groupSize;
+
+  $('mCoach').textContent = coach;
+  $('mCoachSub').textContent = cls.name + ' · ' + cls.code;
+  $('mSeat').textContent = r.seat;
+  $('mSeatSub').textContent = 'of ' + r.total + ' in the coach';
+  $('mGroupK').textContent = cabin ? 'Cabin / Coupé' : rowish ? 'Row' : 'Bay';
+  $('mGroup').textContent = r.groupName;
+  const gFrom = r.seat - r.pos + 1, gTo = gFrom + r.groupSize - 1;
+  $('mGroupSub').textContent = (r.isBerth ? 'berths ' : 'seats ') + gFrom + '–' + gTo + ' share this ' + (cabin ? 'compartment' : rowish ? 'row' : 'bay');
+
+  let zoneK = 'Zone', zone, zsub;
+  if (r.layout === 'berth8' || r.layout === 'berth9' || r.layout === 'garib'){
+    zone = r.side ? 'Side berths' : 'Main bay';
+    zsub = r.side
+      ? 'the window runs along these berths'
+      : (r.layout === 'garib' ? 'three tiers per side in every bay' : 'two facing sections of three berths');
+  } else if (r.layout === 'berth6'){
+    zone = r.side ? 'Side berths' : 'Main bay';
+    zsub = r.side ? 'the window runs along these berths' : 'two facing sections of two berths';
+  } else if (cabin){
+    zone = r.groupSize === 2 ? 'Coupé' : 'Cabin';
+    zsub = 'lockable door · the most private space on board';
+  } else if (r.layout === 's2'){
+    zone = r.type === 'Window' ? 'By the wall' : r.type === 'Aisle' ? 'Aisle side' : 'Centre of block';
+    zsub = unit + ' ' + r.pos + ' of ' + r.groupSize + ' in the bay';
+  } else {
+    zoneK = 'Facing';
+    zone = r.facing;
+    zsub = unit + ' ' + r.pos + ' of ' + r.groupSize + ' in the row';
+  }
+  $('mZoneK').textContent = zoneK;
+  $('mZone').textContent = zone; $('mZoneSub').textContent = zsub;
+
+  $('tDesc').textContent = cls.desc + ' ' + (TIPS[r.type] || '');
+
+  $('svgTitle').textContent = cabin ? 'Your cabin' : rowish ? 'Your row — top view' : r.layout === 's2' ? 'Your bay — top view' : 'Your bay — cross section';
+  $('baySvg').innerHTML = diagramFor(r);
+  document.querySelector('#bayNote').innerHTML = '<span class="you-legend"><i></i></span> your ' + unit + ' · dashed = aisle' + (r.isBerth ? '' : ' · <b>W</b> window · <b>M</b> middle · <b>A</b> aisle') + ' · tap any ' + unit + ' to inspect';
+  const splitNote = r.layout === 's2' ? ' · 3 seats | aisle | 3 seats across the width' : rowish ? ' · seats | aisle | seats across the width' : '';
+  document.querySelector('.fullcoach-wrap .legend-inline').innerHTML = '<span class="you-legend"><i></i></span> your ' + unit + splitNote + ' · <b style="color:#4ade80">W</b> window · tap any ' + unit + ' to inspect it';
+  $('fcCoach').textContent = r.key + r.coachNo;
+  $('fcSvg').innerHTML = r.isBerth ? svgFullCoach(r) : svgFullCoachTop(r);
+  document.querySelector('.fc-note').textContent = r.isBerth
+    ? 'Side view of the whole coach — entrance doors at both ends, vestibules connecting to the next coach, every berth clickable. Not to scale.'
+    : 'Top view of the whole coach — entrance doors at both ends, seats in banks either side of the centre aisle' + (r.layout === 's2' ? ', benches facing each other in pairs with a mid-coach vestibule' : hasMidNote(r) ? ', a mid-coach vestibule between the down-facing and up-facing sections' : '') + ', every seat clickable. Not to scale.';
+  $('genTime').textContent = 'Generated ' + new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + ' · per the seat-finder engine';
+}
+
+function renderStrip(r){
+  const wrap = $('stripWrap'); wrap.innerHTML = '';
+  let youCell = null;
+  buildGroups(r).forEach(grp => {
+    const gEl = document.createElement('div');
+    gEl.className = 'bay-group' + (grp.seats.includes(r.seat) ? ' has-you' : '');
+    const lab = document.createElement('div'); lab.className = 'bay-label'; lab.textContent = grp.label;
+    const cells = document.createElement('div'); cells.className = 'bay-cells';
+    let cols;
+    const size = grp.seats.length;
+    if (r.layout === 'cc') cols = size;
+    else if (r.layout === 'ec') cols = 4;
+    else if (r.layout === 's2') cols = 3;
+    else if (r.layout === 'cabin') cols = 2;
+    else if (r.layout === 'garib' || r.layout === 'berth6') cols = 3;
+    else cols = 4;
+    cells.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)';
+    grp.seats.forEach(n => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'cell' + (n === r.seat ? ' you' : '');
+      b.textContent = n;
+      b.title = (r.isBerth ? 'Berth ' : 'Seat ') + n + ' — ' + quickType(r, n);
+      b.addEventListener('click', () => { $('seatIn').value = n; runFind(false); });
+      if (n === r.seat) youCell = b;
+      cells.appendChild(b);
+    });
+    gEl.append(lab, cells); wrap.appendChild(gEl);
+  });
+  if (youCell) setTimeout(() => { try { youCell.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} }, 80);
+  $('mapCoach').textContent = r.key + r.coachNo;
+}
+
+/* ---------- app flow ---------- */
+function showError(msg){
+  const box = $('errBox');
+  box.innerHTML = ICONS.error + '<span>' + msg + '</span>';
+  box.classList.add('show');
+  if (window.innerWidth > 900) $('coachIn').focus();
+}
+function hideError(){ $('errBox').classList.remove('show'); }
+
+function runFind(scroll){
+  hideError();
+  const r = findSeat($('coachIn').value, $('seatIn').value);
+  if (r.error){ showError(r.error); return; }
+  lastFind = r;
+  renderTicket(r); renderStrip(r);
+  const res = $('result');
+  res.classList.add('show');
+  res.querySelectorAll('.reveal').forEach(el => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
+  if (scroll) res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+$('findBtn').addEventListener('click', () => runFind(true));
+[$('coachIn'), $('seatIn')].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') runFind(true); }));
+
+/* delegated click: any .svgCell (bay diagram or full coach) inspects that seat */
+document.addEventListener('click', (e) => {
+  const cell = e.target.closest('.svgCell');
+  if (!cell || !cell.dataset.seat) return;
+  const n = Number(cell.dataset.seat);
+  if (lastFind && n !== lastFind.seat){ $('seatIn').value = n; runFind(false); }
+});
+
+/* full coach toggle */
+$('fcToggle').addEventListener('click', () => {
+  const wrap = $('fullcoachWrap');
+  const open = wrap.classList.toggle('show');
+  $('fcToggleLabel').textContent = open ? 'Hide full coach layout' : 'View full coach layout';
+  if (open){
+    const youBay = wrap.querySelector('.fc-scroll .bay-group, #fcSvg .svgYou');
+    const scroller = wrap.querySelector('.fc-scroll');
+    const you = wrap.querySelector('#fcSvg .svgYou');
+    if (you && scroller){
+      const sx = you.getBoundingClientRect().left - scroller.getBoundingClientRect().left;
+      scroller.scrollTo({ left: Math.max(0, sx - scroller.clientWidth / 2), behavior: 'smooth' });
+    }
+  }
+});
+
+document.querySelectorAll('#quickRow .chip').forEach(ch => ch.addEventListener('click', () => {
+  $('coachIn').value = ch.dataset.coach; $('seatIn').value = ch.dataset.seat; runFind(true);
+}));
+$('copyBtn').addEventListener('click', async () => {
+  if (!lastFind) return;
+  const r = lastFind, cls = CLASSES[r.key];
+  const txt = 'Coach ' + r.key + r.coachNo + ' (' + cls.name + ' · ' + cls.code + ') — ' + (r.isBerth ? 'Berth' : 'Seat') + ' ' + r.seat + ': ' +
+    (r.isBerth ? r.type + ' Berth' : r.type + ' Seat').toUpperCase() + ', ' + r.groupName + ' (position ' + r.pos + ' of ' + r.groupSize + ')' +
+    (r.facing ? ', ' + r.facing : '') + ' — found with RailSeat Finder';
+  const btn = $('copyBtn');
+  try { await navigator.clipboard.writeText(txt); btn.textContent = '✓ Copied'; }
+  catch (e) { btn.textContent = 'Copy unavailable'; }
+  setTimeout(() => { btn.innerHTML = COPY_HTML; }, 1800);
+});
+
+/* boot: prefill a demo lookup so the tool greets you with a result */
+$('coachIn').value = 'S3';
+$('seatIn').value = '21';
+runFind(false);
+
+</script>
+</body>
+</html>
